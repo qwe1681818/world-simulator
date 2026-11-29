@@ -4,7 +4,7 @@
 
 [![状态](https://img.shields.io/badge/状态-开发中%20%2F%20半成品%20(WIP)-ff6b9d?style=flat-square)](#当前进度半成品说明)
 [![在线预览](https://img.shields.io/badge/在线预览-www.aplbot.com%2Fworld%2F-6d5dfc?style=flat-square)](https://www.aplbot.com/world/)
-[![技术栈](https://img.shields.io/badge/Tech-React%20%2B%20Three.js%20%2B%20GLSL%20%2B%20Vite-22b8cf?style=flat-square)](#技术栈与核心实现逻辑)
+[![技术栈](https://img.shields.io/badge/Tech-React%2019%20%2B%20TypeScript%20%2B%20Three.js%20%2B%20Vite-22b8cf?style=flat-square)](#技术栈与核心实现逻辑)
 [![开源协议](https://img.shields.io/badge/License-MIT-10b981?style=flat-square)](./LICENSE)
 
 ---
@@ -25,95 +25,106 @@
 ## 🛠️ 技术栈与核心实现逻辑
 
 ### 1. 前端与 3D 渲染技术栈
-- **应用框架**：`React` + `Vite`（ES Module 静态打包，纯前端浏览器直跑，零后端依赖即可浏览演示版）
-- **三维引擎**：`Three.js`（`WebGLRenderer`、`SphereGeometry`、`CanvasTexture`）
-- **自定义着色器**：内置多套自定义 **GLSL `ShaderMaterial`**，在 GPU 端完成球面地形混合、光照与大气视觉表现
-- **8 层扫描 PBR 地貌材质库**：采用 **Poly Haven** 摄影测量/无人机扫描无缝材质（**CC0 1.0 Universal** 协议，`512×512` 通道打包：`RGB` 为去光照无缝反照率 Albedo，`A` 通道为归一化微高度图 Micro-Height）：
+- **应用框架**：`React 19` + `TypeScript 5.8` + `Vite 6` + `lucide-react`
+- **三维引擎**：`Three.js 0.187`（`WebGLRenderer`、`SphereGeometry`、`CanvasTexture`）
+- **自定义着色器**：内置多套自定义 **GLSL `ShaderMaterial`**（见 `src/engine/biomeSplatMaterials.ts`、`terrainRenderer.ts`），在 GPU 端完成球面地形混合、光照与大气表现
+- **8 层扫描 PBR 地貌材质库**（`public/biomes/`）：采用 **Poly Haven** 摄影测量/无人机扫描无缝材质（**CC0 1.0 Universal** 协议，`512×512` 通道打包：`RGB` = 去光照无缝反照率 Albedo，`A` = 归一化微高度图 Micro-Height）：
   - `cliff_granite`（陡峭花岗岩断崖，坡度 `> 36°` 时通过 **Triplanar 三平面投影** 强制裸露）
   - `alpine_scree`（高山寒冻碎石坡）· `glacier_snow`（冰川积雪）
   - `forest_canopy`（森林冠层）· `temperate_meadow`（温带草甸）· `alluvial_farmland`（冲积农田）
   - `arid_steppe`（干旱草原）· `desert_dunes`（沙漠沙丘）
 
-### 2. 核心生成逻辑与架构演进
+### 2. 核心源码模块与生成逻辑
 
 ```text
 上传小说文本
    │
-   ├─► [1. 地理线索解析 (开发中)] ──► LLM 抽取地名、地形特征、相对方位与交通拓扑
+   ├─► [1. 地理线索解析] ──► src/engine/extractor.ts + novelGeography.ts
+   │                          抽取地名、地形特征、相对方位与交通拓扑
    │                                       │
    │                                       ▼
-   ├─► [2. 地形补全与程序化生成] ──► 球面坐标映射 + FBM 多倍频分形噪声补全未知地形
+   ├─► [2. 地形补全与程序化生成] ──► src/engine/worldGenerator.ts + novelTerrain.ts + spatialEngine.ts
+   │                                球面坐标映射 + FBM 多倍频分形噪声补全未知地形
    │                                + 海拔/坡度/气候场分类 + 水系/道路/聚落生成
    │                                       │
    │                                       ▼
-   ├─► [3. 3D 星球实时渲染 (已实现)] ──► Three.js + GLSL ShaderMaterial + 8 层 PBR 纹理融合
+   ├─► [3. 3D 星球与微缩聚落渲染] ──► src/components/WorldCanvas.tsx
+   │                                + terrainRenderer.ts / biomeSplatMaterials.ts
+   │                                + microSettlementRenderer.ts / localLandscapeAndFlora3D.ts
    │
-   └─► [4. 人物关系图谱联动 (开发中)] ──► 自动抽取主角/配角与关系边 ──► 动态社交网络 + 星球地点绑定
+   └─► [4. 人物社交关系图谱联动 (开发中)] ──► 抽取全部主角/配角与关系边 ──► 动态社交网络 + 星球地点绑定
 ```
 
-- **程序化地形补全逻辑**：基于 **FBM（Fractal Brownian Motion，分形布朗运动）** 多倍频噪声与海拔/坡度规则场，在满足小说已知地理约束的前提下自然过渡并补全周边山脉、河谷、道路与聚落。
-- **地貌着色逻辑**：根据每个球面采样点的海拔高度、坡度角与气候权重，在 Shader 中平滑混合 8 层 PBR 地貌贴图，并在陡坡处自动切换三平面投影避免球面 UV 拉伸。
-
 ### 3. 开发工具与运行环境
-- **开发环境**：Windows 11 · `Node.js` + `Vite` · 现代支持 WebGL 2.0 的桌面浏览器（Chrome / Edge / Firefox）
-- **开发方式**：独立个人开发 + **AI 辅助编程工作流**（结合大模型进行架构推演、GLSL Shader 调试与静态发布）
-- **在线托管**：**Cloudflare Pages** 纯静态全球边缘托管（公开版已彻底剥离本机模型调用与私人存档）
+- **开发环境**：Windows 11 · `Node.js 20+` + `Vite 6` + `TypeScript 5.8` · 支持 WebGL 2.0 的现代浏览器（Chrome / Edge / Firefox）
+- **开发方式**：独立个人开发 + **AI 辅助编程工作流**（架构设计、地形算法迭代与 GLSL Shader 调试）
+- **在线托管**：**Cloudflare Pages** 纯静态全球边缘托管（公开版已移除私人存档与真实密钥）
 
 ---
 
 ## 🚧 当前进度（半成品说明）
 
-> **坦诚说明**：本项目目前仍处于 **持续开发中的半成品（WIP）** 阶段。我们选择先把网站上已发布、已清理的公开预览版本开源出来，希望能抛砖引玉，帮助同样对「小说世界可视化 / 3D 星球生成」感兴趣的朋友交流与参考。
+> **坦诚说明**：本项目目前仍处于 **持续开发中的半成品（WIP）** 阶段。现已公开**可直接克隆、安装依赖并二次开发的完整前端 TypeScript 源码**，欢迎有兴趣的开发者接着当前进度一起探索！
 
-- **✅ 已完成（当前可体验）**
-  - 三维星球基础渲染与交互浏览（山河、道路、聚落视觉呈现）
-  - 8 层 CC0 无缝扫描 PBR 地貌材质系统与自定义 GLSL Shader 混合
-  - 纯静态浏览器端公开演示版，无需后端即可直接体验
+- **✅ 已开源 & 可直接二次开发**
+  - 完整前端工程源码（`src/` 全部 TypeScript 渲染引擎、地形/道路/聚落生成模块与 React UI 组件）
+  - 8 层 CC0 无缝扫描 PBR 地貌材质库（`public/biomes/`）与自定义 GLSL Shader 混合管线
+  - 干净静态预览产物（`world/`），在线地址：[https://www.aplbot.com/world/](https://www.aplbot.com/world/)
 - **🚧 正在开发中（后续目标）**
-  - 长篇小说上传与自动化地理实体抽取管线
-  - 缺失地形的智能生成与地貌合理性补全
-  - 主角 / 配角全量角色识别与动态社交关系图谱联动
-  - 完整源码工程整理与更丰富的交互能力
+  - 长篇小说上传与更稳定的全自动地理实体抽取后端管线
+  - 缺失地形的智能补全与更真实的山河道路拓扑约束
+  - 主角 / 配角全量角色识别与动态人物社交关系网联动
 
 ---
 
-## 🚀 在线预览与本地运行
-
-- **在线体验**：直接打开 👉 **[https://www.aplbot.com/world/](https://www.aplbot.com/world/)**
-- **项目合集**：访问主站 **[APLBot · 工具箱](https://www.aplbot.com/)** 查看更多桌面小工具与在线项目
-
-### 本地预览本仓库产物
-
-本仓库 `world/` 目录下收录了与线上一致的干净静态预览版（已移除任何本机模型地址、后端调用与私人存档）：
+## 🚀 本地启动与二次开发
 
 ```bash
-# 在仓库根目录启动任意静态文件服务器
-npx serve .
-# 然后在浏览器访问：http://localhost:3000/world/
+# 1. 克隆仓库
+git clone https://github.com/qwe1681818/world-simulator.git
+cd world-simulator
+
+# 2. 安装依赖
+npm install
+
+# 3. 启动本地开发服务器（热更新）
+npm run dev
+
+# 4. 构建生产静态产物
+npm run build
 ```
+
+> **在线体验**：无需配置环境，直接打开 👉 **[https://www.aplbot.com/world/](https://www.aplbot.com/world/)**  
+> **项目合集**：访问主站 **[APLBot · 工具箱](https://www.aplbot.com/)** 查看更多桌面小工具与在线项目
 
 ---
 
-## 📁 目录说明
+## 📁 仓库目录结构
 
 ```text
 .
-├── README.md                 # 项目说明、技术栈、逻辑架构与开发路线图
-├── LICENSE                   # MIT 开源协议
-└── world/                    # 公开静态预览版产物（以 /world/ 为资源基路径）
-    ├── index.html
-    ├── planet_base.webp
-    ├── assets/               # Vite 打包后的 React + Three.js 样式与脚本
-    └── biomes/               # 8 层 Poly Haven CC0 PBR 地貌贴图与 manifest.json
+├── index.html                 # Vite 入口页面
+├── package.json               # 依赖与构建脚本 (React 19 + Three.js + Vite)
+├── tsconfig.json              # TypeScript 编译配置
+├── vite.config.ts             # Vite 开发与打包配置
+├── public/                    # 静态资源（星球基础贴图 + 8 层 PBR 地貌材质库）
+├── src/
+│   ├── App.tsx                # 主应用状态与布局
+│   ├── components/            # 3D 画布、地理面板、导入弹窗、属性检查器
+│   ├── engine/                # 核心引擎：地形生成、Shader 材质、道路、微缩聚落、植被与地理抽取
+│   └── types/                 # 世界数据结构 TypeScript 类型定义
+├── world/                     # 与线上一致的静态预览产物（可直接静态托管）
+├── README.md
+└── LICENSE                    # MIT 开源协议
 ```
 
 ---
 
 ## 🤝 交流与参与
 
-目前项目仍在积极探索和迭代中，无论你是小说爱好者、3D 图形开发者，还是对 AI 文本解析与知识图谱感兴趣的朋友，都非常欢迎：
-- 在 **Issues** 中提出你的想法、建议或 Bug 反馈
-- 一起探讨小说地理抽取、地形生成算法与人物关系图谱的设计思路
+非常欢迎对「小说世界可视化 / 程序化 3D 星球 / AI 人物关系图谱」感兴趣的朋友一起完善这个半成品：
+- 提 **Issue** 交流想法、算法建议或反馈问题
+- 提 **Pull Request** 一起改进地形生成、道路算法、小说解析或人物社交关系网！
 
 ---
 
