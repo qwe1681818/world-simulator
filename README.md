@@ -4,7 +4,8 @@
 
 [![状态](https://img.shields.io/badge/状态-开发中%20%2F%20半成品%20(WIP)-ff6b9d?style=flat-square)](#当前进度半成品说明)
 [![在线预览](https://img.shields.io/badge/在线预览-www.aplbot.com%2Fworld%2F-6d5dfc?style=flat-square)](https://www.aplbot.com/world/)
-[![开源协议](https://img.shields.io/badge/License-MIT-22b8cf?style=flat-square)](./LICENSE)
+[![技术栈](https://img.shields.io/badge/Tech-React%20%2B%20Three.js%20%2B%20GLSL%20%2B%20Vite-22b8cf?style=flat-square)](#技术栈与核心实现逻辑)
+[![开源协议](https://img.shields.io/badge/License-MIT-10b981?style=flat-square)](./LICENSE)
 
 ---
 
@@ -21,13 +22,52 @@
 
 ---
 
+## 🛠️ 技术栈与核心实现逻辑
+
+### 1. 前端与 3D 渲染技术栈
+- **应用框架**：`React` + `Vite`（ES Module 静态打包，纯前端浏览器直跑，零后端依赖即可浏览演示版）
+- **三维引擎**：`Three.js`（`WebGLRenderer`、`SphereGeometry`、`CanvasTexture`）
+- **自定义着色器**：内置多套自定义 **GLSL `ShaderMaterial`**，在 GPU 端完成球面地形混合、光照与大气视觉表现
+- **8 层扫描 PBR 地貌材质库**：采用 **Poly Haven** 摄影测量/无人机扫描无缝材质（**CC0 1.0 Universal** 协议，`512×512` 通道打包：`RGB` 为去光照无缝反照率 Albedo，`A` 通道为归一化微高度图 Micro-Height）：
+  - `cliff_granite`（陡峭花岗岩断崖，坡度 `> 36°` 时通过 **Triplanar 三平面投影** 强制裸露）
+  - `alpine_scree`（高山寒冻碎石坡）· `glacier_snow`（冰川积雪）
+  - `forest_canopy`（森林冠层）· `temperate_meadow`（温带草甸）· `alluvial_farmland`（冲积农田）
+  - `arid_steppe`（干旱草原）· `desert_dunes`（沙漠沙丘）
+
+### 2. 核心生成逻辑与架构演进
+
+```text
+上传小说文本
+   │
+   ├─► [1. 地理线索解析 (开发中)] ──► LLM 抽取地名、地形特征、相对方位与交通拓扑
+   │                                       │
+   │                                       ▼
+   ├─► [2. 地形补全与程序化生成] ──► 球面坐标映射 + FBM 多倍频分形噪声补全未知地形
+   │                                + 海拔/坡度/气候场分类 + 水系/道路/聚落生成
+   │                                       │
+   │                                       ▼
+   ├─► [3. 3D 星球实时渲染 (已实现)] ──► Three.js + GLSL ShaderMaterial + 8 层 PBR 纹理融合
+   │
+   └─► [4. 人物关系图谱联动 (开发中)] ──► 自动抽取主角/配角与关系边 ──► 动态社交网络 + 星球地点绑定
+```
+
+- **程序化地形补全逻辑**：基于 **FBM（Fractal Brownian Motion，分形布朗运动）** 多倍频噪声与海拔/坡度规则场，在满足小说已知地理约束的前提下自然过渡并补全周边山脉、河谷、道路与聚落。
+- **地貌着色逻辑**：根据每个球面采样点的海拔高度、坡度角与气候权重，在 Shader 中平滑混合 8 层 PBR 地貌贴图，并在陡坡处自动切换三平面投影避免球面 UV 拉伸。
+
+### 3. 开发工具与运行环境
+- **开发环境**：Windows 11 · `Node.js` + `Vite` · 现代支持 WebGL 2.0 的桌面浏览器（Chrome / Edge / Firefox）
+- **开发方式**：独立个人开发 + **AI 辅助编程工作流**（结合大模型进行架构推演、GLSL Shader 调试与静态发布）
+- **在线托管**：**Cloudflare Pages** 纯静态全球边缘托管（公开版已彻底剥离本机模型调用与私人存档）
+
+---
+
 ## 🚧 当前进度（半成品说明）
 
 > **坦诚说明**：本项目目前仍处于 **持续开发中的半成品（WIP）** 阶段。我们选择先把网站上已发布、已清理的公开预览版本开源出来，希望能抛砖引玉，帮助同样对「小说世界可视化 / 3D 星球生成」感兴趣的朋友交流与参考。
 
 - **✅ 已完成（当前可体验）**
   - 三维星球基础渲染与交互浏览（山河、道路、聚落视觉呈现）
-  - 8 类地貌生物群系纹理资源（冰川积雪、高山碎石、森林冠层、温带草甸、冲积农田、干旱草原、沙漠沙丘、花岗岩崖壁）
+  - 8 层 CC0 无缝扫描 PBR 地貌材质系统与自定义 GLSL Shader 混合
   - 纯静态浏览器端公开演示版，无需后端即可直接体验
 - **🚧 正在开发中（后续目标）**
   - 长篇小说上传与自动化地理实体抽取管线
@@ -58,13 +98,13 @@ npx serve .
 
 ```text
 .
-├── README.md                 # 项目说明与开发路线图
+├── README.md                 # 项目说明、技术栈、逻辑架构与开发路线图
 ├── LICENSE                   # MIT 开源协议
 └── world/                    # 公开静态预览版产物（以 /world/ 为资源基路径）
     ├── index.html
     ├── planet_base.webp
-    ├── assets/               # 打包后的前端样式与脚本
-    └── biomes/               # 地貌群系贴图与 manifest.json
+    ├── assets/               # Vite 打包后的 React + Three.js 样式与脚本
+    └── biomes/               # 8 层 Poly Haven CC0 PBR 地貌贴图与 manifest.json
 ```
 
 ---
