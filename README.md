@@ -68,8 +68,9 @@
 
 - **✅ 已开源 & 可直接二次开发**
   - 完整前端工程源码（`src/` 全部 TypeScript 渲染引擎、地形/道路/聚落生成模块与 React UI 组件）
+  - 脱敏后的本地后端服务源码（`server/index.mjs`，支持任意 OpenAI 兼容大模型接口与本地存档读写）
   - 8 层 CC0 无缝扫描 PBR 地貌材质库（`public/biomes/`）与自定义 GLSL Shader 混合管线
-  - 干净静态预览产物（`world/`），在线地址：[https://www.aplbot.com/world/](https://www.aplbot.com/world/)
+  - 线上公开预览站：[https://www.aplbot.com/world/](https://www.aplbot.com/world/)
 - **🚧 正在开发中（后续目标）**
   - 长篇小说上传与更稳定的全自动地理实体抽取后端管线
   - 缺失地形的智能补全与更真实的山河道路拓扑约束
@@ -108,12 +109,12 @@ npm run build
 ├── tsconfig.json              # TypeScript 编译配置
 ├── vite.config.ts             # Vite 开发与打包配置
 ├── public/                    # 静态资源（星球基础贴图 + 8 层 PBR 地貌材质库）
+├── server/                    # 可选 Node.js 本地后端（LLM 结构化抽取代理 + 本地存档接口）
 ├── src/
 │   ├── App.tsx                # 主应用状态与布局
 │   ├── components/            # 3D 画布、地理面板、导入弹窗、属性检查器
 │   ├── engine/                # 核心引擎：地形生成、Shader 材质、道路、微缩聚落、植被与地理抽取
 │   └── types/                 # 世界数据结构 TypeScript 类型定义
-├── world/                     # 与线上一致的静态预览产物（可直接静态托管）
 ├── README.md
 └── LICENSE                    # MIT 开源协议
 ```
